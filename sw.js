@@ -1,5 +1,5 @@
 /* الشيت الذكي — تخزين أوفلاين، مقتصر على مسار التطبيق فقط */
-var CACHE = 'smart-sheet-v3';
+var CACHE = 'smart-sheet-v4';
 var ASSETS = [
   './',
   './index.html',
@@ -38,6 +38,16 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.indexOf(self.registration.scope.replace(self.location.origin, '')) !== 0) return;
+  if (req.mode === 'navigate') {
+    e.respondWith(
+      fetch(req).then(function (res) {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) { c.put('./index.html', copy); }).catch(function () {});
+        return res;
+      }).catch(function () { return caches.match('./index.html'); })
+    );
+    return;
+  }
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then(function (hit) {
       if (hit) return hit;
