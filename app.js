@@ -1,11 +1,14 @@
-/* الشيت الذكي — الشبكة والواجهة */
+/* الشيت الذكي — الشبكة والواجهة (شبكة كبيرة + رسم الصفوف اللي في الشاشة بس) */
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var ROWS = 30, COLS = 10;
-  var raw = {};
+  var ROWS = 2000, COLS = 12;
+  var ROW_H = 33, OVERSCAN = 8;
+  var raw = {}, fmtMap = {};
   var sel = { r: 1, c: 1 };
   var state = { lang: 'ar', last: null };
+  var win = { start: 0, end: 0 };
+  var cellMap = {};
 
   var UI = {
     ar: {
@@ -13,9 +16,10 @@
       subtitle: 'شبكة خلايا بتحسب معادلاتك وتشرحها جزء جزء — من غير نت',
       explain: 'اشرح المعادلة',
       clear: 'مسح الجدول',
+      pct: '٪ نسبة',
       tpl: 'القالب',
-      supported: 'الدوال المتاحة دلوقتي: SUM · AVERAGE · MIN · MAX · COUNT · IF · ROUND',
-      hint: 'اضغط على أي خلية، واكتب في الشريط اللي فوقها. Enter يحفظ وينزل للخلية اللي تحت، و Esc يلغي.',
+      supported: 'الدوال المتاحة: SUM · AVERAGE · MIN · MAX · COUNT · IF · ROUND · COUNTIF · SUMIF · AVERAGEIF · COUNTIFS · COUNTA',
+      hint: 'اضغط على أي خلية، واكتب في الشريط اللي فوقها. Enter يحفظ وينزل للخلية اللي تحت، و Esc يلغي. الشبكة ٢٠٠٠ صف × ١٢ عمود.',
       h1: 'المعادلة بتعمل إيه',
       h2: 'الخطوات من جوّه لبرّه',
       h3: 'أجزاء المعادلة',
@@ -39,9 +43,10 @@
       subtitle: 'A small sheet that calculates your formulas and explains them part by part — offline',
       explain: 'Explain the formula',
       clear: 'Clear the sheet',
+      pct: '% percent',
       tpl: 'Style',
-      supported: 'Available functions: SUM · AVERAGE · MIN · MAX · COUNT · IF · ROUND',
-      hint: 'Click any cell and type in the bar above it. Enter saves and moves down, Esc cancels.',
+      supported: 'Available functions: SUM · AVERAGE · MIN · MAX · COUNT · IF · ROUND · COUNTIF · SUMIF · AVERAGEIF · COUNTIFS · COUNTA',
+      hint: 'Click any cell and type in the bar above it. Enter saves and moves down, Esc cancels. The grid is 2000 rows × 12 columns.',
       h1: 'What the formula does',
       h2: 'Step by step, inside out',
       h3: 'Every part of the formula',
@@ -73,7 +78,13 @@
     'A9': 'أعلى مجموع', 'B9': '=MAX(D2:D6)',
     'A10': 'أقل مجموع', 'B10': '=MIN(D2:D6)',
     'A11': 'المتوسط', 'B11': '=ROUND(AVERAGE(D2:D6),1)',
-    'A12': 'عدد الطلاب', 'B12': '=COUNT(D2:D6)'
+    'A12': 'عدد الطلاب', 'B12': '=COUNT(D2:D6)',
+    'A13': 'عدد الناجحين', 'B13': '=COUNTIF(F2:F6,"ناجح")',
+    'A14': 'عدد الراسبين', 'B14': '=COUNTIF(F2:F6,"راسب")',
+    'A15': 'نسبة النجاح', 'B15': '=COUNTIF(F2:F6,"ناجح")/COUNTA(F2:F6)',
+    'A16': 'ناجحين ومجموعهم فوق ٤٠', 'B16': '=COUNTIFS(F2:F6,"ناجح",D2:D6,">40")',
+    'A17': 'مجموع درجات الناجحين', 'B17': '=SUMIF(F2:F6,"ناجح",D2:D6)',
+    'A18': 'متوسط درجات الناجحين', 'B18': '=ROUND(AVERAGEIF(F2:F6,"ناجح",D2:D6),1)'
   };
 
   function sampleAsRaw() {
@@ -91,9 +102,9 @@
   function t() { return UI[state.lang]; }
   function key(r, c) { return r + ':' + c; }
   function getRaw(r, c) { var v = raw[key(r, c)]; return v === undefined ? '' : v; }
+  function addrOf(r, c) { return engine.addrOf(r, c); }
 
   var engine = window.SS.createEngine({ rows: ROWS, cols: COLS, get: getRaw });
-  var cells = [];
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -102,33 +113,13 @@
     return n;
   }
 
+  /* ---------- الشبكة: بنرسم بس الصفوف اللي في الشاشة ---------- */
   function buildGrid() {
     var table = $('grid');
     var headRow = table.tHead.rows[0];
-    var corner = headRow.cells[0];
-    corner.textContent = '';
-    for (var c = 1; c <= COLS; c++) {
-      var th = el('th', null, engine.colName(c));
-      headRow.appendChild(th);
-    }
-    var tbody = table.tBodies[0];
-    for (var r = 1; r <= ROWS; r++) {
-      var tr = el('tr');
-      var rh = el('th', null, String(r));
-      tr.appendChild(rh);
-      var row = [];
-      for (var c2 = 1; c2 <= COLS; c2++) {
-        var td = el('td', 'cell');
-        td.dataset.r = r;
-        td.dataset.c = c2;
-        var v = el('div', 'v');
-        td.appendChild(v);
-        tr.appendChild(td);
-        row.push(td);
-      }
-      cells.push(row);
-      tbody.appendChild(tr);
-    }
+    headRow.cells[0].textContent = '';
+    for (var c = 1; c <= COLS; c++) headRow.appendChild(el('th', null, engine.colName(c)));
+
     table.addEventListener('mousedown', function (e) {
       var td = e.target.closest ? e.target.closest('td.cell') : null;
       if (!td) return;
@@ -136,51 +127,125 @@
       commit();
       select(parseInt(td.dataset.r, 10), parseInt(td.dataset.c, 10), true);
     });
+    $('gridwrap').addEventListener('scroll', function () { updateWindow(false); });
+    updateWindow(true);
+  }
+
+  function padRow(px) {
+    var tr = el('tr', 'pad');
+    var td = el('td', 'pad');
+    td.colSpan = COLS + 1;
+    td.style.height = Math.max(0, px) + 'px';
+    tr.appendChild(td);
+    return tr;
+  }
+
+  function renderWindow(start, end) {
+    var tbody = $('grid').tBodies[0];
+    tbody.textContent = '';
+    tbody.appendChild(padRow((start - 1) * ROW_H));
+    cellMap = {};
+    for (var r = start; r <= end; r++) {
+      var tr = el('tr');
+      tr.appendChild(el('th', null, String(r)));
+      for (var c = 1; c <= COLS; c++) {
+        var td = el('td', 'cell');
+        td.dataset.r = r;
+        td.dataset.c = c;
+        td.appendChild(el('div', 'v'));
+        tr.appendChild(td);
+        cellMap[key(r, c)] = td;
+      }
+      tbody.appendChild(tr);
+    }
+    tbody.appendChild(padRow((ROWS - end) * ROW_H));
+    win.start = start;
+    win.end = end;
+  }
+
+  function updateWindow(force) {
+    var wrap = $('gridwrap');
+    var viewH = wrap.clientHeight || 420;
+    var first = Math.floor(wrap.scrollTop / ROW_H) + 1;
+    var visible = Math.ceil(viewH / ROW_H) + 1;
+    var start = Math.max(1, first - OVERSCAN);
+    var end = Math.min(ROWS, first + visible + OVERSCAN);
+    if (!force && start === win.start && end === win.end) return;
+    renderWindow(start, end);
+    recalc();
+  }
+
+  function displayText(rec, addr) {
+    if (!rec) return '';
+    var txt = rec.text;
+    if (fmtMap[addr] === 'pct' && !rec.err) {
+      var n = parseFloat(txt);
+      if (!isNaN(n)) {
+        var p = n * 100;
+        txt = (Math.round(p * 10) / 10).toFixed(1).replace(/\.0$/, '') + '%';
+      }
+    }
+    return txt;
   }
 
   function recalc() {
     var all = engine.all();
-    for (var r = 1; r <= ROWS; r++) {
-      for (var c = 1; c <= COLS; c++) {
-        var td = cells[r - 1][c - 1];
-        var vdiv = td.firstChild;
-        var k = key(r, c);
-        var rec = all[engine.addrOf(r, c)];
-        var src = getRaw(r, c).trim();
-        if (!rec) {
-          vdiv.textContent = '';
-          td.className = 'cell';
-        } else {
-          vdiv.textContent = rec.text;
-          var cls = 'cell';
-          if (src.charAt(0) === '=') cls += ' hasf';
-          if (rec.err) cls += ' err';
-          else if (/^-?[0-9]+(\.[0-9]+)?$/.test(rec.text)) cls += ' num';
-          td.className = cls;
-        }
+    Object.keys(cellMap).forEach(function (k) {
+      var td = cellMap[k];
+      var p = k.split(':');
+      var r = parseInt(p[0], 10), c = parseInt(p[1], 10);
+      var addr = addrOf(r, c);
+      var rec = all[addr];
+      var vdiv = td.firstChild;
+      var src = getRaw(r, c).trim();
+      var cls = 'cell';
+      if (!rec) {
+        vdiv.textContent = '';
+      } else {
+        vdiv.textContent = displayText(rec, addr);
+        if (src.charAt(0) === '=') cls += ' hasf';
+        if (rec.err) cls += ' err';
+        else if (/^-?[0-9]+(\.[0-9]+)?$/.test(rec.text)) cls += ' num';
       }
-    }
-    markSel();
+      if (fmtMap[addr] === 'pct') cls += ' pct';
+      if (r === sel.r && c === sel.c) cls += ' sel';
+      td.className = cls;
+    });
   }
 
   function markSel() {
-    for (var r = 1; r <= ROWS; r++) {
-      for (var c = 1; c <= COLS; c++) {
-        cells[r - 1][c - 1].classList.remove('sel');
-      }
-    }
-    cells[sel.r - 1][sel.c - 1].classList.add('sel');
+    Object.keys(cellMap).forEach(function (k) {
+      var td = cellMap[k];
+      var p = k.split(':');
+      if (parseInt(p[0], 10) === sel.r && parseInt(p[1], 10) === sel.c) td.classList.add('sel');
+      else td.classList.remove('sel');
+    });
+  }
+
+  function ensureVisible(r) {
+    var wrap = $('gridwrap');
+    var top = (r - 1) * ROW_H;
+    var bot = top + ROW_H;
+    var viewH = wrap.clientHeight || 420;
+    if (top < wrap.scrollTop) wrap.scrollTop = top;
+    else if (bot > wrap.scrollTop + viewH - 30) wrap.scrollTop = bot - viewH + 30;
+    updateWindow(false);
   }
 
   function select(r, c, focusBar) {
     if (r < 1 || r > ROWS || c < 1 || c > COLS) return;
     sel = { r: r, c: c };
+    ensureVisible(r);
     markSel();
-    $('addr').textContent = engine.addrOf(r, c);
+    $('addr').textContent = addrOf(r, c);
     var input = $('finput');
     input.value = getRaw(r, c);
+    $('pctBtn').classList.toggle('on', fmtMap[addrOf(r, c)] === 'pct');
     if (focusBar) { input.focus(); input.select(); }
   }
+
+  function saveData() { try { localStorage.setItem('ss-data', JSON.stringify(raw)); } catch (e) {} }
+  function saveFmt() { try { localStorage.setItem('ss-fmt', JSON.stringify(fmtMap)); } catch (e) {} }
 
   function commit() {
     var input = $('finput');
@@ -190,12 +255,24 @@
     else raw[k] = v;
     recalc();
     input.value = getRaw(sel.r, sel.c);
-    try { localStorage.setItem('ss-data', JSON.stringify(raw)); } catch (e) {}
+    saveData();
+  }
+
+  function togglePct() {
+    var a = addrOf(sel.r, sel.c);
+    if (fmtMap[a]) delete fmtMap[a];
+    else fmtMap[a] = 'pct';
+    saveFmt();
+    recalc();
+    $('pctBtn').classList.toggle('on', fmtMap[a] === 'pct');
   }
 
   function clearSheet() {
     if (!window.confirm(t().clearAsk)) return;
     raw = {};
+    fmtMap = {};
+    saveData();
+    saveFmt();
     recalc();
     select(1, 1, false);
     $('finput').value = '';
@@ -376,6 +453,7 @@
     $('subtitle').textContent = u.subtitle;
     $('explainBtn').textContent = u.explain;
     $('clearBtn').textContent = u.clear;
+    $('pctBtn').textContent = u.pct;
     $('supported').textContent = u.supported;
     $('gridHint').textContent = u.hint;
     $('h1').textContent = u.h1;
@@ -398,8 +476,6 @@
   }
 
   // ---- wiring ----
-  buildGrid();
-
   $('finput').addEventListener('keydown', function (e) {
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -422,27 +498,34 @@
   $('finput').addEventListener('blur', function () { commit(); });
   $('explainBtn').addEventListener('click', explain);
   $('clearBtn').addEventListener('click', clearSheet);
+  $('pctBtn').addEventListener('click', togglePct);
   $('tplSel').addEventListener('change', function () { applyTemplate(this.value); });
   $('copyBtn').addEventListener('click', doCopy);
   $('langBtn').addEventListener('click', function () {
     state.lang = state.lang === 'ar' ? 'en' : 'ar';
     applyLang();
   });
+  window.addEventListener('resize', function () { updateWindow(true); });
 
+  var usedSample = false;
   try {
     var savedLang = localStorage.getItem('ss-lang');
     if (savedLang === 'en' || savedLang === 'ar') state.lang = savedLang;
-    var saved = localStorage.getItem('ss-data');
     var savedTpl = localStorage.getItem('ss-tpl');
     if (savedTpl) applyTemplate(savedTpl);
+    var saved = localStorage.getItem('ss-data');
     if (saved) raw = JSON.parse(saved);
-    else raw = sampleAsRaw();
+    else { raw = sampleAsRaw(); usedSample = true; }
+    var savedFmt = localStorage.getItem('ss-fmt');
+    if (savedFmt) fmtMap = JSON.parse(savedFmt);
   } catch (e) {
     raw = sampleAsRaw();
+    usedSample = true;
   }
+  if (usedSample && !fmtMap['B15']) { fmtMap['B15'] = 'pct'; }
 
+  buildGrid();
   applyLang();
-  recalc();
   select(1, 1, false);
 
   if ('serviceWorker' in navigator) {

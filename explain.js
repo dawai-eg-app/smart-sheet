@@ -10,7 +10,7 @@
       unknownFn: 'مش متعرفة عندي',
       unsupportedFn: 'لسه مش متاحة في النسخة دي',
       unsupportedHead: function (n) { return 'الدالة ' + n + ' معروفة عندي، بس لسه مش متاحة في النسخة الأولى.'; },
-      unsupportedNote: 'النسخة الأولى بتشرح وتحسب: SUM, AVERAGE, MIN, MAX, COUNT, IF, ROUND. الباقي بعد ما تشوفها.',
+      unsupportedNote: 'النسخة الحالية بتشرح وتحسب: SUM, AVERAGE, MIN, MAX, COUNT, IF, ROUND, COUNTIF, SUMIF, AVERAGEIF, COUNTIFS, COUNTA. الباقي بعدين.',
       unknownHead: function (n) { return 'الدالة ' + n + ' مش متعرفة عندي.'; },
       unknownNote: 'مش هخترع شرح للدالة دي. المعادلة اتقريت، والدوال اللي أنا عارفها هي اللي في القايمة.',
       inside: function (list) { return ' وجوّاها بتشتغل الأول: ' + list + '.'; },
@@ -57,7 +57,7 @@
       unknownFn: 'Not in my list',
       unsupportedFn: 'not enabled yet',
       unsupportedHead: function (n) { return n + ' is a real function, but this first version does not include it yet.'; },
-      unsupportedNote: 'This first version explains and calculates: SUM, AVERAGE, MIN, MAX, COUNT, IF, ROUND.',
+      unsupportedNote: 'This version explains and calculates: SUM, AVERAGE, MIN, MAX, COUNT, IF, ROUND, COUNTIF, SUMIF, AVERAGEIF, COUNTIFS, COUNTA.',
       unknownHead: function (n) { return n + ' is not a function I know.'; },
       unknownNote: "I won't invent an explanation for it. The formula was read; the functions I know are the ones in the list.",
       inside: function (list) { return ' Inside it, these run first: ' + list + '.'; },
@@ -103,7 +103,7 @@
   var PAIR = { COUNTIFS: 1, IFS: 1, AND: 1, OR: 1 };
   var COND_ARG = {
     IF: [0], IFS: [0, 2, 4, 6, 8, 10], AND: [0, 1, 2, 3, 4, 5, 6, 7], OR: [0, 1, 2, 3, 4, 5, 6, 7],
-    NOT: [0], COUNTIF: [1], SUMIF: [1], COUNTIFS: [1, 3, 5, 7, 9], SUMIFS: [2, 4, 6, 8, 10]
+    NOT: [0], COUNTIF: [1], SUMIF: [1], AVERAGEIF: [1], COUNTIFS: [1, 3, 5, 7, 9], SUMIFS: [2, 4, 6, 8, 10]
   };
 
   function dict(lang) {
@@ -234,7 +234,7 @@
   }
 
   function isCriteriaArg(name, i) {
-    if (name === 'COUNTIF' || name === 'SUMIF') return i === 1;
+    if (name === 'COUNTIF' || name === 'SUMIF' || name === 'AVERAGEIF') return i === 1;
     if (name === 'COUNTIFS' || name === 'SUMIFS') return i > 0 && i % 2 === (name === 'COUNTIFS' ? 1 : 0);
     return false;
   }

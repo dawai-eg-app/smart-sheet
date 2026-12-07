@@ -155,10 +155,28 @@
     var ctx = {
       value: function (n) { return evalNode(n); },
       numbers: function (args) { return valuesOf(args); },
+      values: function (node) { return plainValues(node); },
       truth: function (v) { return truth(v); },
       toNum: function (v) { return toNum(v); },
       first: function (r) { return firstOf(r); }
     };
+
+    // بيرجّع قيم الخلايا زي ما هي (أرقام/نصوص/فاضي) — مستخدمة في COUNTIF وأخواتها
+    function plainValues(node) {
+      var r = evalNode(node);
+      if (isErr(r)) return { err: r.err };
+      var out = [];
+      if (r.range) {
+        for (var j = 0; j < r.range.length; j++) {
+          var cv = valueOf(r.range[j].r, r.range[j].c);
+          if (isErr(cv)) return { err: cv.err };
+          out.push(cv.v);
+        }
+      } else {
+        out.push(r.v);
+      }
+      return { vals: out };
+    }
 
     function callFn(node) {
       var defn = SS.FUNCS && SS.FUNCS[node.upper];
