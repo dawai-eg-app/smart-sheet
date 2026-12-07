@@ -1,5 +1,5 @@
 /* الشيت الذكي — تخزين أوفلاين، مقتصر على مسار التطبيق فقط */
-var CACHE = 'smart-sheet-v4';
+var CACHE = 'smart-sheet-v5';
 var ASSETS = [
   './',
   './index.html',
@@ -48,16 +48,16 @@ self.addEventListener('fetch', function (e) {
     );
     return;
   }
+  // ملفات التطبيق: نقدّم اللي في الكاش فورًا ونحدّثه في الخلفية (stale-while-revalidate)
+  // كده أي ملف قديم بيتصلّح لوحده من غير ما نغيّر رقم النسخة كل مرة.
   e.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(function (hit) {
-      if (hit) return hit;
-      return fetch(req).then(function (res) {
-        var copy = res.clone();
-        caches.open(CACHE).then(function (c) { c.put(req, copy); }).catch(function () {});
-        return res;
-      }).catch(function () {
-        if (req.mode === 'navigate') return caches.match('./index.html');
-        return Response.error();
+    caches.open(CACHE).then(function (c) {
+      return c.match(req, { ignoreSearch: true }).then(function (hit) {
+        var net = fetch(req).then(function (res) {
+          if (res && res.ok) c.put(req, res.clone()).catch(function () {});
+          return res;
+        }).catch(function () { return hit || Response.error(); });
+        return hit || net;
       });
     })
   );
