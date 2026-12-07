@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الشيت الذكي</title>
+<meta name="description" content="شبكة خلايا صغيرة تحسب معادلاتك وتشرحها جزء جزء بالعربي — من غير نت.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#217346">
+<style>
+@font-face{font-family:"Noto Sans Arabic";src:url("NotoSansArabic-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"Noto Sans Arabic";src:url("NotoSansArabic-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#f4f1ec;color:#1f2d27;font-family:"Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;font-size:17px;line-height:1.8}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header{background:#1b5e3a;color:#fff;padding:12px 0;border-bottom:3px solid #164d30}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.brand img{width:36px;height:36px;border-radius:9px;background:#fff;padding:2px}
+h1{font-size:23px;margin:0;line-height:1.3}
+.sub{margin:2px 0 0;font-size:14px;color:#cfe6d8}
+main{padding-top:18px;padding-bottom:10px}
+.card{background:#fff;border:1px solid #dfe3dd;border-radius:14px;padding:16px 18px;margin-bottom:16px;box-shadow:0 1px 2px rgba(20,40,30,.04)}
+h2{font-size:19px;margin:0 0 10px;color:#1b5e3a;display:flex;align-items:center;gap:8px}
+h2 .n{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#e8f1eb;color:#1b5e3a;font-size:14px;font-weight:700;flex:0 0 auto}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.btn{font:inherit;font-weight:700;background:#217346;color:#fff;border:0;border-radius:11px;padding:10px 20px;cursor:pointer}
+.btn:hover{background:#1b5e3a}
+.btn.sec{background:#fff;color:#217346;border:1.5px solid #217346}
+.btn.sec:hover{background:#eef6f1}
+.ghost{font:inherit;font-weight:700;background:rgba(255,255,255,.12);color:#fff;border:1.5px solid rgba(255,255,255,.5);border-radius:10px;padding:6px 14px;cursor:pointer}
+.ghost:hover{background:rgba(255,255,255,.22)}
+.fbar{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.addr{font-family:ui-monospace,Consolas,monospace;font-weight:700;background:#eef3ef;border:1.5px solid #dbe4dd;border-radius:9px;padding:8px 12px;min-width:62px;text-align:center;color:#12452a;font-size:15px}
+#finput{flex:1;min-width:0;font-family:ui-monospace,SFMono-Regular,Consolas,"Courier New",monospace;font-size:15.5px;padding:9px 12px;border:1.5px solid #c9d3cc;border-radius:9px;background:#fbfcfa;color:#10221a}
+#finput:focus{outline:none;border-color:#217346;box-shadow:0 0 0 3px rgba(33,115,70,.14)}
+.gridwrap{border:1px solid #d9e0da;border-radius:10px;overflow:auto;max-height:66vh;background:#fff}
+table.grid{border-collapse:separate;border-spacing:0;table-layout:fixed;width:100%;min-width:760px}
+table.grid th,table.grid td{border-inline-end:1px solid #e3e8e4;border-bottom:1px solid #e3e8e4;padding:0;font-weight:400;height:33px}
+table.grid thead th{position:sticky;top:0;z-index:3;background:#eef3ef;color:#12452a;font-weight:700;font-size:14px;height:30px;text-align:center}
+table.grid tbody th{position:sticky;inset-inline-start:0;z-index:2;background:#eef3ef;color:#4a5b52;font-weight:700;font-size:13px;text-align:center;width:46px;min-width:46px}
+table.grid thead th.corner{inset-inline-start:0;z-index:4;width:46px;min-width:46px}
+td.cell{background:#fff;position:relative}
+td.cell .v{display:block;padding:0 8px;height:33px;line-height:33px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:15px;cursor:cell}
+td.cell.num .v{text-align:left;font-variant-numeric:tabular-nums}
+td.cell.hasf{background:#f4faf6}
+td.cell.hasf .v::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:5px;height:5px;border-radius:50%;background:#217346;opacity:.45}
+td.cell.err .v{color:#b3261e;font-weight:700}
+td.cell.sel{outline:2px solid #217346;outline-offset:-2px;background:#eaf5ee}
+td.cell.sel .v{font-weight:700}
+.hint{color:#6b7a72;font-size:14px;margin:10px 0 0}
+.hint code{font-family:ui-monospace,Consolas,monospace;direction:ltr;unicode-bidi:isolate;background:#eef3ef;border:1px solid #dbe4dd;border-radius:5px;padding:0 5px;font-size:13.5px;color:#12452a}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.cols .card{margin-bottom:0}
+@media (max-width:900px){.cols{grid-template-columns:1fr}}
+#headline{margin:0;font-size:18px}
+.step{border:1px solid #e2e8e3;border-radius:12px;padding:12px 14px;margin-bottom:12px;background:#fcfdfc}
+.step:last-child{margin-bottom:0}
+.step .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.step .num{background:#217346;color:#fff;font-weight:700;font-size:13px;border-radius:7px;padding:1px 9px;flex:0 0 auto}
+.step .fname{font-family:ui-monospace,Consolas,monospace;font-weight:700;color:#12452a;font-size:15px}
+.step .lvl{font-size:13px;color:#6b7a72}
+code,.code{font-family:ui-monospace,SFMono-Regular,Consolas,"Courier New",monospace;direction:ltr;unicode-bidi:isolate;display:inline-block;background:#eef3ef;border:1px solid #dbe4dd;border-radius:6px;padding:1px 7px;font-size:14px;color:#12452a;word-break:break-all}
+.step p{margin:0 0 6px}
+.step ul{margin:6px 0 0;padding-inline-start:18px}
+.step li{margin:3px 0;font-size:16px}
+.step .unknown{color:#a33}
+.parts{list-style:none;margin:0;padding:0}
+.parts li{border-bottom:1px dashed #e6ebe7;padding:9px 0}
+.parts li:last-child{border-bottom:0}
+.parts .lbl{font-weight:700;color:#1b5e3a;font-size:15px}
+.parts .txt{font-size:15.5px;color:#33443b}
+.parts .d1{padding-inline-start:14px}
+.parts .d2{padding-inline-start:28px}
+.parts .d3{padding-inline-start:42px}
+.note{background:#fffdf2;border-color:#ecdfae}
+.note h2{color:#8a6a10}
+.tip{margin:8px 0 0;background:#fff8e1;border-inline-start:4px solid #e0b000;padding:8px 12px;border-radius:8px;font-size:15.5px}
+.err-msg{background:#fdeaea;border:1.5px solid #c0392b;color:#8c2b20;border-radius:11px;padding:12px 16px;font-weight:700;margin:0}
+.unk-banner{background:#fdeaea;border:1.5px solid #c0392b;color:#8c2b20;border-radius:11px;padding:10px 14px;margin:10px 0 0;font-size:15.5px}
+.foot{color:#6b7a72;font-size:14px;padding:16px 20px 30px;text-align:center}
+@media (max-width:600px){
+  body{font-size:16px}
+  .wrap{padding:0 12px}
+  h1{font-size:19px}
+  .card{padding:13px}
+  table.grid{min-width:680px}
+  .toolbar .btn{padding:9px 14px;font-size:15px}
+}
+
+/* ---- قوالب الجداول (طبقة التنسيق) ---- */
+select.sel{font:inherit;font-size:15px;font-weight:700;color:#12452a;background:#fff;border:1.5px solid #217346;border-radius:10px;padding:8px 12px;cursor:pointer}
+select.sel:focus{outline:none;box-shadow:0 0 0 3px rgba(33,115,70,.14)}
+table.grid[data-tpl="band"] thead th{background:#217346;color:#fff;border-color:#1b5e3a}
+table.grid[data-tpl="band"] tbody th{background:#e8f1eb;color:#12452a}
+table.grid[data-tpl="band"] tbody tr:nth-child(even) td.cell{background:#f5faf7}
+table.grid[data-tpl="band"] tbody tr:nth-child(even) td.cell.hasf{background:#e8f5ec}
+table.grid[data-tpl="band"] td.cell.hasf{background:#eef8f1}
+table.grid[data-tpl="frame"]{border:3px double #217346;border-radius:6px}
+table.grid[data-tpl="frame"] thead th{background:#eaf3ec;border-bottom:2px solid #217346;color:#12452a}
+table.grid[data-tpl="frame"] tbody th{background:#f3f7f4;color:#12452a;border-inline-end:2px solid #217346}
+table.grid[data-tpl="frame"] td.cell.sel{outline:2px solid #b7791f}
+table.grid[data-tpl="ledger"] thead th{background:#f4f1ec;color:#5c4a2e;border-bottom:2px solid #b7791f}
+table.grid[data-tpl="ledger"] tbody th{background:#fffdf7;color:#8a6a10;border-inline-end:2px solid #e0b000;font-size:12.5px}
+table.grid[data-tpl="ledger"] tbody td.cell{border-bottom:1px dotted #cdbf9a;border-inline-end:1px dotted #e6dcc0;background:#fffdf9}
+table.grid[data-tpl="ledger"] td.cell.hasf{background:#fdf7e3}
+table.grid[data-tpl="ledger"] td.cell.sel{outline:2px solid #b7791f;background:#fdf3d6}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap head">
+    <div class="brand">
+      <img src="icon.svg" alt="" width="36" height="36">
+      <div>
+        <h1 id="title">الشيت الذكي</h1>
+        <p class="sub" id="subtitle">شبكة خلايا بتحسب معادلاتك وتشرحها جزء جزء — من غير نت</p>
+      </div>
+    </div>
+    <button id="langBtn" class="ghost" type="button">EN</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card">
+    <div class="toolbar">
+      <button id="explainBtn" class="btn" type="button">اشرح المعادلة</button>
+      <button id="clearBtn" class="btn sec" type="button">مسح الجدول</button>
+      <select id="tplSel" class="sel" aria-label="قالب الجدول"></select>
+      <span class="hint" id="supported">الدوال المتاحة دلوقتي: SUM · AVERAGE · MIN · MAX · COUNT · IF · ROUND</span>
+    </div>
+    <div class="fbar">
+      <span class="addr" id="addr">A1</span>
+      <input id="finput" type="text" dir="auto" spellcheck="false" autocomplete="off" placeholder="اكتب رقم أو نص أو معادلة زي =SUM(B2:C2)">
+    </div>
+    <div class="gridwrap">
+      <table class="grid" id="grid">
+        <thead><tr><th class="corner"></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="hint" id="gridHint">اضغط على أي خلية، واكتب في الشريط اللي فوقها. <code>Enter</code> يحفظ وينزل للخلية اللي تحت، و<code>Esc</code> يلغي.</p>
+  </section>
+
+  <section id="explainPanel" class="card" hidden>
+    <h2><span class="n">١</span><span id="h1">المعادلة بتعمل إيه</span></h2>
+    <p id="headline"></p>
+    <div id="unkBanner" class="unk-banner" hidden></div>
+    <p id="explainErr" class="err-msg" hidden></p>
+  </section>
+
+  <div id="explainBody" hidden>
+    <div class="cols">
+      <section class="card">
+        <h2><span class="n">٢</span><span id="h2">الخطوات من جوّه لبرّه</span></h2>
+        <div id="steps"></div>
+      </section>
+      <section class="card">
+        <h2><span class="n">٣</span><span id="h3">أجزاء المعادلة</span></h2>
+        <ul id="parts" class="parts"></ul>
+      </section>
+    </div>
+
+    <section class="card note" style="margin-top:16px">
+      <h2><span class="n">٤</span><span id="h4">ملاحظة عن النتيجة</span></h2>
+      <p id="result" style="margin:0"></p>
+      <p id="tip" class="tip" hidden></p>
+    </section>
+
+    <div class="toolbar">
+      <button id="copyBtn" class="btn sec" type="button">انسخ الشرح</button>
+    </div>
+  </div>
+</main>
+
+<footer class="wrap foot" id="foot">كل حاجة بتتحسب جوّه جهازك. مفيش نت، ومفيش أي بيانات بتطلع بره.</footer>
+
+<script src="parse.js"></script>
+<script src="fn-ar.js"></script>
+<script src="fn-en.js"></script>
+<script src="functions.js"></script>
+<script src="format.js"></script>
+<script src="explain.js"></script>
+<script src="eval.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

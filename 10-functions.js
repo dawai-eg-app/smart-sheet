@@ -1,0 +1,195 @@
+/* الشيت الذكي — مكتبة الدوال
+   كل دالة بتتعرّف في مكان واحد: نص الشرح (عربي/إنجليزي) + طريقة الحساب.
+   عشان تضيف دالة جديدة: ضيف def({...}) هنا بس، وهتبقى مدعومة ومتشرحة تلقائيًا.
+   ملاحظة: قاموس fn-ar.js / fn-en.js فيه نصوص دوال إكسل التانية (لسه مش متاحة)،
+   وبتستخدم بس عشان التطبيق يقول «معروفة عندي بس مش متاحة في النسخة دي». */
+(function (root) {
+  'use strict';
+  var SS = root.SS = root.SS || {};
+  SS.FUNCS = {};
+
+  function def(spec) {
+    if (!spec || !spec.name) return;
+    SS.FUNCS[spec.name] = spec;
+  }
+
+  /* ---------- SUM ---------- */
+  def({
+    name: 'SUM',
+    ar: {
+      sum: 'بتجمع كل الأرقام اللي تحدّدها: أرقام مكتوبة، خلايا، أو نطاقات.',
+      res: 'بترجع رقم واحد هو مجموع الأرقام. الخلايا الفاضية والنصوص بتتجاهلها.',
+      tip: 'لو ظهر خطأ #VALUE! يبقى جوّه النطاق خلية فيها نص.',
+      args: [{ r: 'الأرقام أو النطاق المطلوب جمعه' }]
+    },
+    en: {
+      sum: 'Adds up every number you give it: typed numbers, cells or ranges.',
+      res: 'Returns one number: the total. Empty cells and text are ignored.',
+      tip: 'A #VALUE! error means a cell inside the range holds text.',
+      args: [{ r: 'Numbers or the range to add up' }]
+    },
+    calc: function (args, ctx) {
+      var got = ctx.numbers(args);
+      if (got.err) return { err: got.err };
+      var s = 0;
+      for (var i = 0; i < got.nums.length; i++) s += got.nums[i];
+      return { v: s };
+    }
+  });
+
+  /* ---------- AVERAGE ---------- */
+  def({
+    name: 'AVERAGE',
+    ar: {
+      sum: 'بتحسب المتوسط الحسابي: مجموع الأرقام ÷ عددها.',
+      res: 'بترجع رقم هو المتوسط. الخلايا الفاضية والنصوص مش بتتحسب في العدد.',
+      tip: 'لو مفيش أي رقم في النطاق بترجع خطأ #DIV/0!.',
+      args: [{ r: 'الأرقام أو النطاق' }]
+    },
+    en: {
+      sum: 'Calculates the arithmetic mean: the total of the numbers divided by how many there are.',
+      res: 'Returns a number: the average. Empty cells and text are not counted.',
+      tip: 'With no numbers at all it returns #DIV/0!.',
+      args: [{ r: 'Numbers or the range' }]
+    },
+    calc: function (args, ctx) {
+      var got = ctx.numbers(args);
+      if (got.err) return { err: got.err };
+      if (!got.nums.length) return { err: '#DIV/0!' };
+      var t = 0;
+      for (var i = 0; i < got.nums.length; i++) t += got.nums[i];
+      return { v: t / got.nums.length };
+    }
+  });
+
+  /* ---------- MIN ---------- */
+  def({
+    name: 'MIN',
+    ar: {
+      sum: 'بترجّع أصغر رقم في النطاق.',
+      res: 'بترجع أصغر قيمة رقمية. النصوص والفاضي مش بتتحسب.',
+      args: [{ r: 'الأرقام أو النطاق' }]
+    },
+    en: {
+      sum: 'Returns the smallest number in the range.',
+      res: 'Returns the lowest numeric value. Text and empty cells are ignored.',
+      args: [{ r: 'Numbers or range' }]
+    },
+    calc: function (args, ctx) {
+      var got = ctx.numbers(args);
+      if (got.err) return { err: got.err };
+      if (!got.nums.length) return { v: 0 };
+      return { v: Math.min.apply(null, got.nums) };
+    }
+  });
+
+  /* ---------- MAX ---------- */
+  def({
+    name: 'MAX',
+    ar: {
+      sum: 'بترجّع أكبر رقم في النطاق.',
+      res: 'بترجع أكبر قيمة رقمية. النصوص والفاضي مش بتتحسب.',
+      args: [{ r: 'الأرقام أو النطاق' }]
+    },
+    en: {
+      sum: 'Returns the largest number in the range.',
+      res: 'Returns the highest numeric value. Text and empty cells are ignored.',
+      args: [{ r: 'Numbers or range' }]
+    },
+    calc: function (args, ctx) {
+      var got = ctx.numbers(args);
+      if (got.err) return { err: got.err };
+      if (!got.nums.length) return { v: 0 };
+      return { v: Math.max.apply(null, got.nums) };
+    }
+  });
+
+  /* ---------- COUNT ---------- */
+  def({
+    name: 'COUNT',
+    ar: {
+      sum: 'بتعدّ الخلايا اللي فيها أرقام بس.',
+      res: 'بترجع عدد صحيح. النصوص والخلايا الفاضية مش بتتعدّ.',
+      args: [{ r: 'النطاق أو القيم المطلوب عدّها' }]
+    },
+    en: {
+      sum: 'Counts the cells that contain numbers only.',
+      res: 'Returns a whole number. Text and empty cells are not counted.',
+      args: [{ r: 'Range or values to count' }]
+    },
+    calc: function (args, ctx) {
+      var got = ctx.numbers(args);
+      if (got.err) return { err: got.err };
+      return { v: got.nums.length };
+    }
+  });
+
+  /* ---------- IF ---------- */
+  def({
+    name: 'IF',
+    ar: {
+      sum: 'بتفحص شرط: لو صح ترجع حاجة، ولو غلط ترجع حاجة تانية.',
+      res: 'بترجع واحدة من القيمتين اللي حددتها، حسب نتيجة الشرط.',
+      tip: 'لو سبت القيمة التالتة فاضية، هترجع FALSE.',
+      args: [{ r: 'الشرط' }, { r: 'القيمة لو الشرط اتحقّق' }, { r: 'القيمة لو الشرط ما اتحقّقش (اختياري)' }]
+    },
+    en: {
+      sum: 'Tests a condition: returns one value when it is true and another when it is false.',
+      res: 'Returns one of the two values you supplied, depending on the test.',
+      tip: 'If you leave the third value out it returns FALSE.',
+      args: [{ r: 'Condition' }, { r: 'Value when true' }, { r: 'Value when false (optional)' }]
+    },
+    calc: function (args, ctx) {
+      if (args.length < 2) return { err: '#VALUE!' };
+      var cond = ctx.value(args[0]);
+      if (cond && cond.err) return cond;
+      var truthy = ctx.truth(cond && cond.range ? ctx.first(cond) : cond.v);
+      var branch = truthy ? args[1] : (args.length > 2 ? args[2] : { type: 'bool', value: false });
+      var picked = ctx.value(branch);
+      if (picked && picked.err) return picked;
+      if (picked && picked.range) return { err: '#VALUE!' };
+      return picked;
+    }
+  });
+
+  /* ---------- ROUND ---------- */
+  def({
+    name: 'ROUND',
+    ar: {
+      sum: 'بتقرّب الرقم لعدد معيّن من الخانات العشرية، بالنظام العادي.',
+      res: 'بترجع رقم مقرّب. عدد الخانات 0 يبقى تقريب لعدد صحيح.',
+      args: [{ r: 'الرقم أو الخلية' }, { r: 'عدد الخانات العشرية' }]
+    },
+    en: {
+      sum: 'Rounds a number to a given number of decimal places, the usual way.',
+      res: 'Returns the rounded number. Zero decimals rounds to a whole number.',
+      args: [{ r: 'Number or cell' }, { r: 'Decimal places' }]
+    },
+    calc: function (args, ctx) {
+      if (!args.length) return { err: '#VALUE!' };
+      var nv = ctx.value(args[0]);
+      if (nv && nv.err) return nv;
+      var num = ctx.toNum(nv.v);
+      if (num === null) return { err: '#VALUE!' };
+      var dv = args.length > 1 ? ctx.value(args[1]) : { v: 0 };
+      if (dv && dv.err) return dv;
+      var d = Math.trunc(ctx.toNum(dv.v) || 0);
+      var f = Math.pow(10, d);
+      return { v: Math.round((num + (num >= 0 ? 1e-12 : -1e-12)) * f) / f };
+    }
+  });
+
+  /* ---- نصوص الدوال المعروفة (المتاحة واللي لسه) ---- */
+  SS.FUNCS_TEXT = { ar: {}, en: {} };
+  Object.keys(SS.FUNCS).forEach(function (n) {
+    SS.FUNCS_TEXT.ar[n] = SS.FUNCS[n].ar;
+    SS.FUNCS_TEXT.en[n] = SS.FUNCS[n].en;
+  });
+  ['ar', 'en'].forEach(function (lang) {
+    var bank = lang === 'en' ? (SS.FN_EN || {}) : (SS.FN_AR || {});
+    Object.keys(bank).forEach(function (n) {
+      if (!SS.FUNCS_TEXT[lang][n]) SS.FUNCS_TEXT[lang][n] = bank[n];
+    });
+  });
+  SS.SUPPORTED = Object.keys(SS.FUNCS);
+})(window);
