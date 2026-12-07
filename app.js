@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var ROWS = 2000, COLS = 12;
+  var ROWS = 2000, COLS = 26;
   var ROW_H = 33, OVERSCAN = 8;
   var raw = {}, fmtMap = {};
   var sel = { r: 1, c: 1 };
@@ -18,8 +18,8 @@
       clear: 'مسح الجدول',
       pct: '٪ نسبة',
       tpl: 'القالب',
-      supported: 'الدوال المتاحة: SUM · AVERAGE · MIN · MAX · COUNT · IF · ROUND · COUNTIF · SUMIF · AVERAGEIF · COUNTIFS · COUNTA',
-      hint: 'اضغط على أي خلية، واكتب في الشريط اللي فوقها. Enter يحفظ وينزل للخلية اللي تحت، و Esc يلغي. الشبكة ٢٠٠٠ صف × ١٢ عمود.',
+      supported: 'الدوال المتاحة: ' + ((window.SS && window.SS.SUPPORTED) ? window.SS.SUPPORTED.join(' · ') : ''),
+      hint: 'اضغط على أي خلية، واكتب في الشريط اللي فوقها. Enter يحفظ وينزل للخلية اللي تحت، و Esc يلغي. الشبكة ٢٠٠٠ صف × ٢٦ عمود.',
       h1: 'المعادلة بتعمل إيه',
       h2: 'الخطوات من جوّه لبرّه',
       h3: 'أجزاء المعادلة',
@@ -45,8 +45,8 @@
       clear: 'Clear the sheet',
       pct: '% percent',
       tpl: 'Style',
-      supported: 'Available functions: SUM · AVERAGE · MIN · MAX · COUNT · IF · ROUND · COUNTIF · SUMIF · AVERAGEIF · COUNTIFS · COUNTA',
-      hint: 'Click any cell and type in the bar above it. Enter saves and moves down, Esc cancels. The grid is 2000 rows × 12 columns.',
+      supported: 'Available functions: ' + ((window.SS && window.SS.SUPPORTED) ? window.SS.SUPPORTED.join(' · ') : ''),
+      hint: 'Click any cell and type in the bar above it. Enter saves and moves down, Esc cancels. The grid is 2000 rows × 26 columns.',
       h1: 'What the formula does',
       h2: 'Step by step, inside out',
       h3: 'Every part of the formula',
@@ -189,7 +189,12 @@
   }
 
   function recalc() {
-    var all = engine.all();
+    var list = [];
+    Object.keys(cellMap).forEach(function (k) {
+      var p = k.split(':');
+      list.push({ r: parseInt(p[0], 10), c: parseInt(p[1], 10) });
+    });
+    var all = engine.values(list);
     Object.keys(cellMap).forEach(function (k) {
       var td = cellMap[k];
       var p = k.split(':');
@@ -199,7 +204,7 @@
       var vdiv = td.firstChild;
       var src = getRaw(r, c).trim();
       var cls = 'cell';
-      if (!rec) {
+      if (!rec || (!rec.raw && rec.text === '')) {
         vdiv.textContent = '';
       } else {
         vdiv.textContent = displayText(rec, addr);

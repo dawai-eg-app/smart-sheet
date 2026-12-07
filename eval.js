@@ -88,6 +88,7 @@
       if (r1 < 1 || c1 < 1) return null;
       if (r2 > rows || c2 > cols) { r2 = Math.min(r2, rows); c2 = Math.min(c2, cols); }
       for (var r = r1; r <= r2; r++) for (var c = c1; c <= c2; c++) out.push({ r: r, c: c });
+      out.r1 = r1; out.r2 = r2; out.c1 = c1; out.c2 = c2;
       return out;
     }
 
@@ -156,6 +157,7 @@
       value: function (n) { return evalNode(n); },
       numbers: function (args) { return valuesOf(args); },
       values: function (node) { return plainValues(node); },
+      matrix: function (node) { return matrixOf(node); },
       truth: function (v) { return truth(v); },
       toNum: function (v) { return toNum(v); },
       first: function (r) { return firstOf(r); }
@@ -176,6 +178,24 @@
         out.push(r.v);
       }
       return { vals: out };
+    }
+
+    // بيرجّع نطاق كمصفوفة صفوف/أعمدة (لـ VLOOKUP و INDEX)
+    function matrixOf(node) {
+      var r = evalNode(node);
+      if (isErr(r)) return { err: r.err };
+      if (!r.range) return { err: '#VALUE!' };
+      var rows = [];
+      for (var rr = r.range.r1; rr <= r.range.r2; rr++) {
+        var row = [];
+        for (var cc = r.range.c1; cc <= r.range.c2; cc++) {
+          var cv = valueOf(rr, cc);
+          if (isErr(cv)) return { err: cv.err };
+          row.push(cv.v);
+        }
+        rows.push(row);
+      }
+      return { rows: rows };
     }
 
     function callFn(node) {
@@ -255,6 +275,17 @@
         cache = {}; visiting = {};
         var v = valueOf(r, c);
         return v;
+      },
+      values: function (cells) {
+        cache = {}; visiting = {};
+        var out = {};
+        for (var i = 0; i < cells.length; i++) {
+          var r = cells[i].r, c = cells[i].c;
+          var raw = getRaw(r, c);
+          var v = valueOf(r, c);
+          out[colName(c) + r] = { raw: raw, text: display(v), err: isErr(v) ? v.err : null };
+        }
+        return out;
       },
       all: function () {
         cache = {}; visiting = {};
