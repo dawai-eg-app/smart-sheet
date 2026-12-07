@@ -32,6 +32,13 @@ h2 .n{display:inline-flex;align-items:center;justify-content:center;width:26px;h
 .btn.sec{background:#fff;color:#217346;border:1.5px solid #217346}
 .btn.sec:hover{background:#eef6f1}
 .btn.sec.on{background:#217346;color:#fff}
+.btn.sm{padding:7px 13px;font-size:14px;font-weight:700}
+.fnsdd{position:relative}
+.fnsmenu{position:absolute;top:calc(100% + 8px);inset-inline-start:0;z-index:40;background:#fff;border:1px solid #dfe3dd;border-radius:12px;box-shadow:0 8px 24px rgba(20,40,30,.16);padding:10px 12px;min-width:250px;max-width:min(92vw,430px);max-height:58vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.fnsmenu .gh{font-size:13px;color:#4a5b52;margin:9px 0 6px;font-weight:700}
+.fnsmenu .gh:first-child{margin-top:2px}
+.fnsgrid{display:flex;flex-wrap:wrap;gap:6px}
+.fnchip{font-family:ui-monospace,Consolas,monospace;direction:ltr;unicode-bidi:isolate;font-size:12.5px;font-weight:700;color:#12452a;background:#eef3ef;border:1px solid #dbe4dd;border-radius:7px;padding:4px 8px}
 .ghost{font:inherit;font-weight:700;background:rgba(255,255,255,.12);color:#fff;border:1.5px solid rgba(255,255,255,.5);border-radius:10px;padding:6px 14px;cursor:pointer}
 .ghost:hover{background:rgba(255,255,255,.22)}
 .fbar{display:flex;align-items:center;gap:8px;margin-bottom:10px}
@@ -133,8 +140,13 @@ table.grid[data-tpl="ledger"] td.cell.sel{outline:2px solid #b7791f;background:#
       <button id="explainBtn" class="btn" type="button">اشرح المعادلة</button>
       <button id="clearBtn" class="btn sec" type="button">مسح الجدول</button>
       <button id="pctBtn" class="btn sec" type="button">٪ نسبة</button>
+      <div class="fnsdd">
+        <button id="fnsBtn" class="btn sec sm" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="fnsMenu">الدوال</button>
+        <div class="fnsmenu" id="fnsMenu" hidden>
+          <div id="fnsList"></div>
+        </div>
+      </div>
       <select id="tplSel" class="sel" aria-label="قالب الجدول"></select>
-      <span class="hint" id="supported">الدوال المتاحة: SUM · AVERAGE · MIN · MAX · COUNT · COUNTA · IF · ROUND · ROUNDUP · ROUNDDOWN · ABS · IFERROR · COUNTIF · COUNTIFS · SUMIF · AVERAGEIF · MEDIAN · LARGE · SMALL · RANK · SUMPRODUCT · VLOOKUP · INDEX · MATCH · LEFT · RIGHT · MID · TRIM · TEXT · COUNTBLANK</span>
     </div>
     <div class="fbar">
       <span class="addr" id="addr">A1</span>

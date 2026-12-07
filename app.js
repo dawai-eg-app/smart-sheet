@@ -17,6 +17,12 @@
       explain: 'اشرح المعادلة',
       clear: 'مسح الجدول',
       pct: '٪ نسبة',
+      fns: 'الدوال',
+      fnsOther: 'أخرى',
+      gCalc: 'حساب وأرقام',
+      gCond: 'شروط وعدّ',
+      gLook: 'بحث وجداول',
+      gText: 'نصوص',
       tpl: 'القالب',
       supported: 'الدوال المتاحة: ' + ((window.SS && window.SS.SUPPORTED) ? window.SS.SUPPORTED.join(' · ') : ''),
       hint: 'اضغط على أي خلية، واكتب في الشريط اللي فوقها. Enter يحفظ وينزل للخلية اللي تحت، و Esc يلغي. الشبكة ٢٠٠٠ صف × ٢٦ عمود.',
@@ -44,6 +50,12 @@
       explain: 'Explain the formula',
       clear: 'Clear the sheet',
       pct: '% percent',
+      fns: 'Functions',
+      fnsOther: 'Other',
+      gCalc: 'Math and numbers',
+      gCond: 'Conditions and counting',
+      gLook: 'Lookup and tables',
+      gText: 'Text',
       tpl: 'Style',
       supported: 'Available functions: ' + ((window.SS && window.SS.SUPPORTED) ? window.SS.SUPPORTED.join(' · ') : ''),
       hint: 'Click any cell and type in the bar above it. Enter saves and moves down, Esc cancels. The grid is 2000 rows × 26 columns.',
@@ -449,6 +461,63 @@
     try { localStorage.setItem('ss-tpl', id); } catch (e) {}
   }
 
+  /* ---------- قائمة الدوال المنسدلة ---------- */
+  var FN_GROUPS = [
+    { ar: 'gCalc', list: ['SUM', 'AVERAGE', 'MEDIAN', 'MIN', 'MAX', 'COUNT', 'COUNTA', 'COUNTBLANK', 'LARGE', 'SMALL', 'RANK', 'SUMPRODUCT', 'ABS', 'ROUND', 'ROUNDUP', 'ROUNDDOWN', 'TEXT'] },
+    { ar: 'gCond', list: ['IF', 'IFERROR', 'COUNTIF', 'COUNTIFS', 'SUMIF', 'AVERAGEIF'] },
+    { ar: 'gLook', list: ['VLOOKUP', 'INDEX', 'MATCH'] },
+    { ar: 'gText', list: ['LEFT', 'RIGHT', 'MID', 'TRIM'] }
+  ];
+
+  function buildFnsMenu(u) {
+    var host = $('fnsList');
+    if (!host) return;
+    var all = (window.SS && window.SS.SUPPORTED) ? window.SS.SUPPORTED.slice() : [];
+    var seen = {};
+    var html = '';
+    function group(title, names) {
+      if (!names.length) return;
+      html += '<div class="gh">' + title + '</div><div class="fnsgrid">';
+      for (var i = 0; i < names.length; i++) {
+        seen[names[i]] = 1;
+        html += '<span class="fnchip">' + names[i] + '</span>';
+      }
+      html += '</div>';
+    }
+    for (var g = 0; g < FN_GROUPS.length; g++) {
+      var grp = FN_GROUPS[g];
+      var names = [];
+      for (var j = 0; j < grp.list.length; j++) {
+        if (all.indexOf(grp.list[j]) >= 0 && !seen[grp.list[j]]) names.push(grp.list[j]);
+      }
+      group(u[grp.ar], names);
+    }
+    var rest = [];
+    for (var k = 0; k < all.length; k++) if (!seen[all[k]]) rest.push(all[k]);
+    group(u.fnsOther, rest);
+    host.innerHTML = html;
+  }
+
+  function closeFnsMenu() {
+    var m = $('fnsMenu');
+    if (!m || m.hidden) return;
+    m.hidden = true;
+    $('fnsBtn').setAttribute('aria-expanded', 'false');
+    $('fnsBtn').classList.remove('on');
+  }
+
+  function toggleFnsMenu() {
+    var m = $('fnsMenu');
+    if (!m) return;
+    if (m.hidden) {
+      m.hidden = false;
+      $('fnsBtn').setAttribute('aria-expanded', 'true');
+      $('fnsBtn').classList.add('on');
+    } else {
+      closeFnsMenu();
+    }
+  }
+
   function applyLang() {
     var u = t();
     document.documentElement.lang = state.lang;
@@ -459,7 +528,8 @@
     $('explainBtn').textContent = u.explain;
     $('clearBtn').textContent = u.clear;
     $('pctBtn').textContent = u.pct;
-    $('supported').textContent = u.supported;
+    $('fnsBtn').textContent = u.fns;
+    buildFnsMenu(u);
     $('gridHint').textContent = u.hint;
     $('h1').textContent = u.h1;
     $('h2').textContent = u.h2;
@@ -504,6 +574,17 @@
   $('explainBtn').addEventListener('click', explain);
   $('clearBtn').addEventListener('click', clearSheet);
   $('pctBtn').addEventListener('click', togglePct);
+  $('fnsBtn').addEventListener('click', function (e) {
+    e.stopPropagation();
+    toggleFnsMenu();
+  });
+  document.addEventListener('click', function (e) {
+    var box = document.querySelector('.fnsdd');
+    if (box && !box.contains(e.target)) closeFnsMenu();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeFnsMenu();
+  });
   $('tplSel').addEventListener('change', function () { applyTemplate(this.value); });
   $('copyBtn').addEventListener('click', doCopy);
   $('langBtn').addEventListener('click', function () {
