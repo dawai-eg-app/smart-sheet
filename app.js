@@ -128,7 +128,21 @@
   function getRaw(r, c) { var v = raw[key(r, c)]; return v === undefined ? '' : v; }
   function addrOf(r, c) { return engine.addrOf(r, c); }
 
-  var engine = window.SS.createEngine({ rows: ROWS, cols: COLS, get: getRaw });
+  var ID_HEAD = /الرقم\s*القوم|national\s*id/i;
+  var idColCache = {}, idColVersion = 0, idColSeen = -1;
+  function normHead(x) {
+    return String(x == null ? '' : x).replace(/[\u064B-\u0652]/g, '').replace(/\u0649/g, 'ي').replace(/\s+/g, ' ').trim();
+  }
+  function isIdColumn(c) {
+    if (idColSeen !== idColVersion) { idColCache = {}; idColSeen = idColVersion; }
+    if (c in idColCache) return idColCache[c];
+    var res = ID_HEAD.test(normHead(getRaw(1, c)));
+    idColCache[c] = res;
+    return res;
+  }
+  function bumpIdCols() { idColVersion++; }
+
+  var engine = window.SS.createEngine({ rows: ROWS, cols: COLS, get: getRaw, textAt: function (r, c) { return isIdColumn(c); } });
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -277,6 +291,7 @@
   function saveFmt() { try { localStorage.setItem('ss-fmt', JSON.stringify(fmtMap)); } catch (e) {} }
 
   function commit() {
+    bumpIdCols();
     var input = $('finput');
     var v = input.value;
     var k = key(sel.r, sel.c);
@@ -297,6 +312,7 @@
   }
 
   function clearSheet() {
+    bumpIdCols();
     if (!window.confirm(t().clearAsk)) return;
     raw = {};
     fmtMap = {};
@@ -505,6 +521,12 @@
     return out;
   }
 
+  function isTextNumber(r, c, v) {
+    if (String(v).charAt(0) === '=') return false;
+    if (isIdColumn(c)) return true;
+    return !!(window.SS && SS.isLongDigits && SS.isLongDigits(v));
+  }
+
   function cellSnapshot(r, c, v) {
     var addr = addrOf(r, c);
     var pct = fmtMap[addr] === 'pct';
@@ -512,6 +534,9 @@
       var res = engine.value(r, c);
       var num = (res && !res.err && typeof res.v === 'number') ? res.v : null;
       return { r: r, c: c, formula: v, value: num, pct: pct };
+    }
+    if (isTextNumber(r, c, v)) {
+      return { r: r, c: c, value: null, text: v, pct: pct };
     }
     var n = Number(v);
     if (v.trim() !== '' && !isNaN(n) && /^-?[0-9.]+$/.test(v.trim())) {
@@ -570,6 +595,7 @@
   }
 
   function applyImport(data) {
+    bumpIdCols();
     raw = clampCells(data.cells);
     fmtMap = data.fmt || {};
     saveData();

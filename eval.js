@@ -31,13 +31,23 @@
 
   function fmtNum(n) {
     if (!isFinite(n)) return '#NUM!';
+    if (Number.isInteger(n)) return String(n);
     var r = Math.round(n * 1e10) / 1e10;
     if (Object.is(r, -0)) r = 0;
     return String(r);
   }
 
+  // أرقام طويلة (رقم قومي / تليفون): بتتخزن وتتعرض كنص عشان ما تبقاش صيغة علمية ولا تضيع أصفار
+  function isLongDigits(s) {
+    var t = String(s == null ? '' : s).trim().replace(/^[+-]/, '');
+    if (!/^[0-9]+$/.test(t)) return false;
+    if (t.length >= 12) return true;
+    if (t.length >= 8 && t.charAt(0) === '0') return true;
+    return false;
+  }
+
   function createEngine(opts) {
-    var rows = opts.rows, cols = opts.cols, getRaw = opts.get;
+    var rows = opts.rows, cols = opts.cols, getRaw = opts.get, textAt = opts.textAt || null;
     var cache = {}, visiting = {};
 
     function valueOf(r, c) {
@@ -62,6 +72,8 @@
         cache[key] = out;
         return out;
       }
+      if (textAt && textAt(r, c)) { cache[key] = { v: text }; return cache[key]; }
+      if (isLongDigits(text)) { cache[key] = { v: text }; return cache[key]; }
       if (/^-?[0-9]+(\.[0-9]+)?$/.test(text)) { cache[key] = { v: parseFloat(text) }; return cache[key]; }
       if (/^true$/i.test(text)) { cache[key] = { v: true }; return cache[key]; }
       if (/^false$/i.test(text)) { cache[key] = { v: false }; return cache[key]; }
@@ -305,5 +317,6 @@
 
   root.SS = root.SS || {};
   root.SS.createEngine = createEngine;
+  root.SS.isLongDigits = isLongDigits;
   root.SS.FUNCS_EVAL = (SS.SUPPORTED || []).slice();
 })(window);
