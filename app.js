@@ -140,7 +140,16 @@
     idColCache[c] = res;
     return res;
   }
-  function bumpIdCols() { idColVersion++; }
+  function bumpIdCols() { idColVersion++; syncColWidths(); }
+  function syncColWidths() {
+    var headRow = $('grid').tHead.rows[0];
+    if (!headRow) return;
+    for (var c = 1; c <= COLS; c++) {
+      var th = headRow.cells[c];
+      if (!th) continue;
+      th.style.width = isIdColumn(c) ? '152px' : '';
+    }
+  }
 
   var engine = window.SS.createEngine({ rows: ROWS, cols: COLS, get: getRaw, textAt: function (r, c) { return isIdColumn(c); } });
 
@@ -157,6 +166,7 @@
     var headRow = table.tHead.rows[0];
     headRow.cells[0].textContent = '';
     for (var c = 1; c <= COLS; c++) headRow.appendChild(el('th', null, engine.colName(c)));
+    syncColWidths();
 
     table.addEventListener('mousedown', function (e) {
       var td = e.target.closest ? e.target.closest('td.cell') : null;
@@ -249,6 +259,7 @@
         if (src.charAt(0) === '=') cls += ' hasf';
         if (rec.err) cls += ' err';
         else if (/^-?[0-9]+(\.[0-9]+)?$/.test(rec.text)) cls += ' num';
+        if (/^[0-9]{9,}$/.test(rec.text || '')) cls += ' longid';
       }
       if (fmtMap[addr] === 'pct') cls += ' pct';
       if (r === sel.r && c === sel.c) cls += ' sel';

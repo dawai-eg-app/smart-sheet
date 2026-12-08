@@ -56,6 +56,7 @@ table.grid thead th.corner{inset-inline-start:0;z-index:4;width:46px;min-width:4
 td.cell{background:#fff;position:relative}
 td.cell .v{display:block;padding:0 8px;height:33px;line-height:33px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:15px;cursor:cell}
 td.cell.num .v{text-align:left;font-variant-numeric:tabular-nums}
+td.cell.longid .v{white-space:normal;overflow:hidden;text-overflow:clip;word-break:break-all;direction:ltr;text-align:left;font-size:13px;line-height:15px;padding:1px 8px}
 td.cell.hasf{background:#f4faf6}
 td.cell.hasf .v::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:5px;height:5px;border-radius:50%;background:#217346;opacity:.45}
 td.cell.err .v{color:#b3261e;font-weight:700}
