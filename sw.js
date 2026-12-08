@@ -1,5 +1,5 @@
 /* الشيت الذكي — تخزين أوفلاين، مقتصر على مسار التطبيق فقط */
-var CACHE = 'smart-sheet-v7';
+var CACHE = 'smart-sheet-v8';
 var ASSETS = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ var ASSETS = [
   './format.js',
   './explain.js',
   './eval.js',
+  './io.js',
   './app.js',
   './NotoSansArabic-Regular.ttf',
   './NotoSansArabic-Bold.ttf',

@@ -18,6 +18,12 @@
       clear: 'مسح الجدول',
       pct: '٪ نسبة',
       fns: 'الدوال',
+      exp: 'تصدير',
+      bak: 'نسخة',
+      imp: 'استيراد',
+      impDone: 'اتحمّل ✓',
+      impAsk: 'الاستيراد هيمسح اللي في الجدول الحالي ويحط محتوى الملف. نكمل؟',
+      impErr: 'الملف ده مش مقروء. استورد ملف xlsx اللي التطبيق صدّره، أو نسخة json، أو csv.',
       fnsOther: 'أخرى',
       gCalc: 'حساب وأرقام',
       gCond: 'شروط وعدّ',
@@ -51,6 +57,12 @@
       clear: 'Clear the sheet',
       pct: '% percent',
       fns: 'Functions',
+      exp: 'Export',
+      bak: 'Backup',
+      imp: 'Import',
+      impDone: 'Loaded ✓',
+      impAsk: 'Importing clears the current sheet and loads this file instead. Continue?',
+      impErr: 'This file could not be read. Import an xlsx this app exported, a json backup, or a csv.',
       fnsOther: 'Other',
       gCalc: 'Math and numbers',
       gCond: 'Conditions and counting',
@@ -461,6 +473,134 @@
     try { localStorage.setItem('ss-tpl', id); } catch (e) {}
   }
 
+  /* ---------- تصدير واستيراد ---------- */
+  function stamp() {
+    var d = new Date();
+    function two(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());
+  }
+
+  function snapshotCells() {
+    var out = [], seen = {};
+    var keys = Object.keys(raw);
+    for (var i = 0; i < keys.length; i++) {
+      var m = /^(\d+):(\d+)$/.exec(keys[i]);
+      if (!m) continue;
+      var r = parseInt(m[1], 10), c = parseInt(m[2], 10);
+      var v = raw[keys[i]];
+      if (v === undefined || v === null || v === '') continue;
+      seen[keys[i]] = 1;
+      out.push(cellSnapshot(r, c, String(v)));
+    }
+    var fkeys = Object.keys(fmtMap);
+    for (var j = 0; j < fkeys.length; j++) {
+      if (seen[fkeys[j]]) continue;
+      var p = /^([A-Z]+)(\d+)$/.exec(fkeys[j]);
+      if (!p) continue;
+      var rr = parseInt(p[2], 10), cc = 0;
+      for (var k = 0; k < p[1].length; k++) cc = cc * 26 + (p[1].charCodeAt(k) - 64);
+      if (getRaw(rr, cc) === '') continue;
+      out.push(cellSnapshot(rr, cc, getRaw(rr, cc)));
+    }
+    return out;
+  }
+
+  function cellSnapshot(r, c, v) {
+    var addr = addrOf(r, c);
+    var pct = fmtMap[addr] === 'pct';
+    if (v.charAt(0) === '=') {
+      var res = engine.value(r, c);
+      var num = (res && !res.err && typeof res.v === 'number') ? res.v : null;
+      return { r: r, c: c, formula: v, value: num, pct: pct };
+    }
+    var n = Number(v);
+    if (v.trim() !== '' && !isNaN(n) && /^-?[0-9.]+$/.test(v.trim())) {
+      return { r: r, c: c, value: n, text: null, pct: pct };
+    }
+    return { r: r, c: c, value: null, text: v, pct: pct };
+  }
+
+  function download(blobObj, filename) {
+    var url = URL.createObjectURL(blobObj);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+
+  function exportXlsx() {
+    if (!window.SS || !SS.io) return;
+    var cells = snapshotCells();
+    var name = state.lang === 'en' ? 'Sheet1' : 'الشيت';
+    download(SS.io.buildXlsx(cells, name), 'smart-sheet-' + stamp() + '.xlsx');
+  }
+
+  function exportJson() {
+    if (!window.SS || !SS.io) return;
+    var payload = { app: 'smart-sheet', v: 1, savedAt: new Date().toISOString(), tpl: localStorage.getItem('ss-tpl') || '', cells: raw, fmt: fmtMap };
+    download(SS.io.buildJson(payload), 'smart-sheet-' + stamp() + '.json');
+  }
+
+  function normalizeImport(obj) {
+    if (!obj || typeof obj !== 'object') throw new Error('BAD');
+    if (obj.cells && typeof obj.cells === 'object') {
+      return { cells: obj.cells, fmt: obj.fmt && typeof obj.fmt === 'object' ? obj.fmt : {} };
+    }
+    var cells = {}, any = false;
+    Object.keys(obj).forEach(function (k) {
+      if (/^\d+:\d+$/.test(k) && typeof obj[k] === 'string') { cells[k] = obj[k]; any = true; }
+    });
+    if (!any) throw new Error('BAD');
+    return { cells: cells, fmt: {} };
+  }
+
+  function clampCells(cells) {
+    var out = {};
+    Object.keys(cells || {}).forEach(function (k) {
+      var m = /^(\d+):(\d+)$/.exec(k);
+      if (!m) return;
+      var r = parseInt(m[1], 10), c = parseInt(m[2], 10);
+      if (r < 1 || c < 1 || r > ROWS || c > COLS) return;
+      out[k] = cells[k];
+    });
+    return out;
+  }
+
+  function applyImport(data) {
+    raw = clampCells(data.cells);
+    fmtMap = data.fmt || {};
+    saveData();
+    saveFmt();
+    updateWindow(true);
+    select(1, 1, false);
+  }
+
+  function importFile(file) {
+    var u = t();
+    if (Object.keys(raw).length && !window.confirm(u.impAsk)) return;
+    var lower = (file.name || '').toLowerCase();
+    var job;
+    if (/\.json$/.test(lower)) {
+      job = SS.io.readAsText(file).then(function (txt) { return normalizeImport(JSON.parse(txt)); });
+    } else if (/\.csv$/.test(lower)) {
+      job = SS.io.readAsText(file).then(function (txt) { return SS.io.parseCsv(txt); });
+    } else {
+      job = SS.io.readAsBuffer(file).then(function (buf) { return SS.io.parseXlsx(buf); });
+    }
+    job.then(function (data) {
+      applyImport(data);
+      $('importBtn').textContent = u.impDone;
+      setTimeout(function () { $('importBtn').textContent = t().imp; }, 1800);
+    }).catch(function (err) {
+      var msg = u.impErr;
+      if (err && String(err.message) === 'ZIP_DEFLATE') msg = u.impErr;
+      window.alert(msg);
+    });
+  }
+
   /* ---------- قائمة الدوال المنسدلة ---------- */
   var FN_GROUPS = [
     { ar: 'gCalc', list: ['SUM', 'AVERAGE', 'MEDIAN', 'MIN', 'MAX', 'COUNT', 'COUNTA', 'COUNTBLANK', 'LARGE', 'SMALL', 'RANK', 'SUMPRODUCT', 'ABS', 'ROUND', 'ROUNDUP', 'ROUNDDOWN', 'TEXT'] },
@@ -529,6 +669,9 @@
     $('clearBtn').textContent = u.clear;
     $('pctBtn').textContent = u.pct;
     $('fnsBtn').textContent = u.fns;
+    $('exportBtn').textContent = u.exp;
+    $('backupBtn').textContent = u.bak;
+    $('importBtn').textContent = u.imp;
     buildFnsMenu(u);
     $('gridHint').textContent = u.hint;
     $('h1').textContent = u.h1;
@@ -574,6 +717,14 @@
   $('explainBtn').addEventListener('click', explain);
   $('clearBtn').addEventListener('click', clearSheet);
   $('pctBtn').addEventListener('click', togglePct);
+  $('exportBtn').addEventListener('click', exportXlsx);
+  $('backupBtn').addEventListener('click', exportJson);
+  $('importBtn').addEventListener('click', function () { $('importFile').click(); });
+  $('importFile').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    this.value = '';
+    if (f) importFile(f);
+  });
   $('fnsBtn').addEventListener('click', function (e) {
     e.stopPropagation();
     toggleFnsMenu();

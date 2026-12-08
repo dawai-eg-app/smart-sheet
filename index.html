@@ -141,7 +141,11 @@ table.grid[data-tpl="ledger"] td.cell.sel{outline:2px solid #b7791f;background:#
       <button id="clearBtn" class="btn sec" type="button">مسح الجدول</button>
       <button id="pctBtn" class="btn sec" type="button">٪ نسبة</button>
       <div class="fnsdd">
-        <button id="fnsBtn" class="btn sec sm" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="fnsMenu">الدوال</button>
+        <button id="exportBtn" class="btn sec sm" type="button">تصدير</button>
+      <button id="backupBtn" class="btn sec sm" type="button">نسخة</button>
+      <button id="importBtn" class="btn sec sm" type="button">استيراد</button>
+      <input id="importFile" type="file" accept=".xlsx,.json,.csv" hidden>
+      <button id="fnsBtn" class="btn sec sm" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="fnsMenu">الدوال</button>
         <div class="fnsmenu" id="fnsMenu" hidden>
           <div id="fnsList"></div>
         </div>
@@ -201,6 +205,7 @@ table.grid[data-tpl="ledger"] td.cell.sel{outline:2px solid #b7791f;background:#
 <script src="format.js"></script>
 <script src="explain.js"></script>
 <script src="eval.js"></script>
+<script src="io.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
